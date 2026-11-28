@@ -298,7 +298,7 @@ function viewHome(){ var v=$('#view'); var st=STATS;
   if(unseen.length) html+='<div class="callout row" onclick="go(\'notes\')" style="cursor:pointer"><span class="grow">💬 <b>'+unseen.length+' naya message</b> — '+esc(unseen[0].text.slice(0,70))+(unseen[0].text.length>70?'…':'')+'</span><span>›</span></div>';
   html+='<div class="card"><div class="row"><div class="grow"><h3>Aaj ka goal</h3><div class="small muted">'+t.questions+'/'+goalQ+' questions · '+t.subj+'/'+goalS+' likhit answer · '+t.hours+' ghante</div><div class="mt">'+bar(pct(t.questions,goalQ), t.questions>=goalQ?'g':'')+'</div></div>'+ring(pct(t.questions,goalQ),'', t.questions>=goalQ?'✓':pct(t.questions,goalQ)+'%')+'</div>'+
    (t.questions>=goalQ&&t.subj>=goalS?'<div class="chip green mt">🌟 Perfect day! Dono goals done</div>':t.questions>=goalQ?'<div class="chip gold mt">MCQ goal done — ab 1 likhit answer bhi</div>':'')+'</div>';
-  html+='<div class="actions"><button class="act hi" onclick="startDaily()"><span class="ic">⚡</span>Aaj ka challenge<small>10 Q · 12 min · +50 XP bonus</small></button>'+
+  html+='<div class="actions"><button class="act hi" onclick="startDaily()"><span class="ic">⚡</span>Aaj ka challenge<small>20 Q · ~20 min · +50 XP bonus</small></button>'+
    '<button class="act" onclick="go(\'practice\')"><span class="ic">🎯</span>Practice<small>Chapter chuno, turant feedback</small></button>'+
    '<button class="act" onclick="go(\'written\')"><span class="ic">✍️</span>Likhit answer<small>AI check · Accounts & Laws</small></button>'+
    '<button class="act" onclick="go(\'log\')"><span class="ic">📓</span>Padhai log karo<small>Ghante + doubt bhejo</small></button></div>';
@@ -414,13 +414,13 @@ function startDrill(){ var st=STATS; var chs=((st&&st.weak)||[]).map(function(c)
   if(!chs.length){ toast('Pehle kuch practice karo, phir weak areas pata chalenge'); return; }
   var papers={}; chs.forEach(function(c){ papers[num(CH[c].paper)]=1; }); var p=num(Object.keys(papers)[0]);
   startExam({mode:'drill',paper:p,chapters:chs.filter(function(c){return num(CH[c].paper)===p;}),count:20,limitSec:0,instant:true}); }
-function startDaily(){ var day=dkey(now()); var done=load('mf_daily'); if(done===day){ toast('Aaj ka challenge ho gaya ✓ — kal naya milega'); return; }
+function startDaily(){ var day=dkey(now()); var done=load('mf_daily2'); if(done===day){ toast('Aaj ka challenge ho gaya ✓ — kal naya milega'); return; }
   var st=STATS; var pool=bankQ(); var pref={}; ((st&&st.weak)||[]).concat((st&&st.untouched)||[]).forEach(function(c){ pref[c.code]=1; });
-  var ordered=seededShuffle(pool, day+'-'+ME.code); var picked=ordered.filter(function(q){return pref[q.chapter];}).slice(0,6); var ids={}; picked.forEach(function(q){ids[q.qid]=1;});
-  ordered.forEach(function(q){ if(picked.length<10 && !ids[q.qid]){ picked.push(q); ids[q.qid]=1; } });
+  var ordered=seededShuffle(pool, day+'-'+ME.code); var picked=ordered.filter(function(q){return pref[q.chapter];}).slice(0,12); var ids={}; picked.forEach(function(q){ids[q.qid]=1;});
+  ordered.forEach(function(q){ if(picked.length<20 && !ids[q.qid]){ picked.push(q); ids[q.qid]=1; } });
   if(picked.length<5){ toast('Question bank abhi chhota hai'); return; }
   var papers={}; picked.forEach(function(q){papers[num(q.paper)]=1;});
-  startExam({mode:'daily',paper:num(picked[0].paper),chapters:Object.keys(papers).length>1?['MIX']:[picked[0].chapter],count:10,limitSec:12*60,instant:false,qids:picked.map(function(q){return q.qid;})}); }
+  startExam({mode:'daily',paper:num(picked[0].paper),chapters:Object.keys(papers).length>1?['MIX']:[picked[0].chapter],count:20,limitSec:-1,instant:false,qids:picked.map(function(q){return q.qid;})}); }
 
 function startExam(o){ if(EXAM&&EXAM.active){ return confirmM('Ek test pehle se chal raha hai. Use chhod kar naya shuru karein?','Naya shuru karo',function(){ EXAM=null; saveExam(); startExam(o); }); }
   var qids=o.qids; if(!qids){ var pool=bankQ().filter(function(q){ return num(q.paper)===o.paper && o.chapters.indexOf(q.chapter)>=0; }); if(!pool.length){ toast('Is chapter me abhi questions nahi hain'); return; }
@@ -465,7 +465,7 @@ function submitExam(force){ var E=EXAM; var answered=Object.keys(E.ans).filter(f
   // local result (shown immediately; server confirms XP/badges)
   var local=E.qids.map(function(id){ var qq=qById(id); var a=E.ans[id]||{}; return {qid:id,chapter:qq.chapter,given:a.given||'',correct:qq.correct,isCorrect:!!a.given&&a.given===qq.correct,timeSec:a.time||0,question:qq.question,optA:qq.optA,optB:qq.optB,optC:qq.optC,optD:qq.optD,explanation:qq.explanation}; });
   RESULT={mode:E.mode,paper:E.paper,answers:local,durationSec:payload.durationSec,pending:true};
-  if(E.mode==='daily') store('mf_daily',dkey(now()));
+  if(E.mode==='daily') store('mf_daily2',dkey(now()));
   EXAM=null; saveExam(); go('result');
   call('submitAttempt',TOKEN,payload).then(function(r){ RESULT.server=r; RESULT.pending=false; STATS=r.stats; if(HOME){ HOME.stats=r.stats; store('mf_home',HOME); } if(ROUTE.name==='result') viewResult(); })
    .catch(function(e){ RESULT.pending=false; RESULT.failed=payload; if(ROUTE.name==='result') viewResult(); }); }
