@@ -386,7 +386,7 @@ function viewPractice(){ var v=$('#view'); var p=num(ROUTE.p.paper)||num(load('m
   var html='<h1 class="mb">Practice & Tests</h1>'+
    '<div class="tabs">'+[1,2,3,4].map(function(x){ return '<button class="'+(x===p?'on':'')+'" onclick="go(\'practice\',{paper:'+x+',mode:\''+mode+'\'})">'+PSHORT[x]+'</button>'; }).join('')+'</div>'+
    '<div class="card"><h3 class="mb">'+esc(PAPER[p])+'</h3><div class="chips mb" id="modeChips">'+
-     [['practice','🎯 Practice','turant feedback'],['test','⏱️ Chapter test','timed, result end me'],['mock',(p>=3?'🏆 Full mock':'🏆 Concept mock'),(p>=3?'100 Q · 3 hrs · −0.25':'40 Q · 60 min')]].map(function(m){ return '<span class="chip '+(mode===m[0]?'on':'')+'" data-v="'+m[0]+'" title="'+m[2]+'">'+m[1]+'</span>'; }).join('')+'</div>'+
+     [['practice','🎯 Practice','turant feedback'],['test','⏱️ Chapter test','timed, result end me'],['mock',(p>=3?'🏆 Full mock':'🏆 Concept mock'),(p>=3?'100 Q · 2 hrs · −0.25':'40 Q · 60 min')]].map(function(m){ return '<span class="chip '+(mode===m[0]?'on':'')+'" data-v="'+m[0]+'" title="'+m[2]+'">'+m[1]+'</span>'; }).join('')+'</div>'+
      '<p class="small muted" id="modeHelp"></p>'+
      '<div id="chapterPick"><label>Chapters chuno</label><div class="list mb">'+cs.map(function(c){ var s=chStat[c.code]; return '<label class="item" style="padding:9px 12px;cursor:pointer"><input type="checkbox" class="chk" value="'+c.code+'" style="width:20px;height:20px"><div class="grow"><div class="t small">'+esc(c.name)+'</div><div class="s">'+(counts[c.code]||0)+' Q'+(s&&s.attempted?' · '+s.recentAccuracy+'% recent · <span class="status-'+s.status+'">'+s.status+'</span>':'')+'</div></div></label>'; }).join('')+'</div>'+
      '<div class="row small mb"><button class="ghost sm" onclick="$$(\'.chk\').forEach(function(c){c.checked=true})">Sab select</button><button class="ghost sm" onclick="$$(\'.chk\').forEach(function(c){c.checked=false})">Clear</button></div>'+
@@ -395,15 +395,20 @@ function viewPractice(){ var v=$('#view'); var p=num(ROUTE.p.paper)||num(load('m
    '<div class="card flat"><h4 class="mb">Jaldi se</h4><div class="row wrapd"><button class="sm" onclick="startDaily()">⚡ Aaj ka challenge</button><button class="sm" onclick="startDrill()">🩹 Weak-area drill</button></div></div>';
   v.innerHTML=html; store('mf_lastPaper',p);
   function setMode(m){ mode=m; $$('#modeChips .chip').forEach(function(c){ c.classList.toggle('on',c.dataset.v===m); }); $('#chapterPick').style.display = m==='mock'?'none':'';
-    $('#modeHelp').textContent = m==='practice'?'Har answer ke baad turant sahi/galat + explanation. XP: +10 per sahi.' : m==='test'?'Chapter test: 1.2 min/Q timer, result end me. XP: +10 per sahi.' : (p>=3?'ICAI pattern: 100 MCQ, 3 ghante, galat pe −0.25. XP: +12 per sahi, +150 complete bonus.':'Concept mock: 40 MCQ, 60 min, negative nahi (asli paper subjective hai — likhit practice bhi karo).'); }
+    $('#modeHelp').textContent = m==='practice'?'Har answer ke baad turant sahi/galat + explanation. XP: +10 per sahi.' : m==='test'?'Chapter test: har question ke ideal time jitna timer (+10%), result end me. XP: +10 per sahi.' : (p>=3?'ICAI pattern: 100 MCQ, 2 ghante (72 sec/Q), galat pe −0.25. XP: +12 per sahi, +150 complete bonus.':'Concept mock: 40 MCQ, 60 min, negative nahi (asli paper subjective hai — likhit practice bhi karo).'); }
   $$('#modeChips .chip').forEach(function(c){ c.onclick=function(){ setMode(c.dataset.v); }; }); setMode(mode);
   $$('#cntChips .chip').forEach(function(c){ c.onclick=function(){ $$('#cntChips .chip').forEach(function(x){x.classList.remove('on');}); c.classList.add('on'); }; });
   if(ROUTE.p.ch){ var el=$('.chk[value="'+ROUTE.p.ch+'"]'); if(el) el.checked=true; }
   $('#startBtn').onclick=function(){ var chs=$$('.chk:checked').map(function(c){return c.value;}); var n=num($('#cntChips .on').dataset.v);
-    if(mode==='mock'){ startExam({mode:'mock',paper:p,chapters:cs.map(function(c){return c.code;}),count:p>=3?100:40,limitSec:p>=3?180*60:60*60,instant:false}); return; }
+    if(mode==='mock'){ startExam({mode:'mock',paper:p,chapters:cs.map(function(c){return c.code;}),count:p>=3?100:40,limitSec:p>=3?120*60:60*60,instant:false}); return; }
     if(!chs.length){ toast('Kam se kam ek chapter chuno'); return; }
-    startExam({mode:mode,paper:p,chapters:chs,count:n,limitSec:mode==='test'?Math.round(n*72):0,instant:mode==='practice'}); };
+    startExam({mode:mode,paper:p,chapters:chs,count:n,limitSec:mode==='test'?-1:0,instant:mode==='practice'}); };
 }
+function weightedPick(pool,count){ // ICAI-style blueprint: chapters by weight, ~40/40/20 E/M/H
+  var by={}; pool.forEach(function(q){ (by[q.chapter]=by[q.chapter]||[]).push(q); }); var chs=Object.keys(by); var W=0; chs.forEach(function(c){ W+=num((CH[c]||{}).weight)||5; });
+  var out=[]; chs.forEach(function(c){ var n=Math.round(count*(num((CH[c]||{}).weight)||5)/W); var qs=shuffle(by[c]); out=out.concat(qs.slice(0,n)); by[c]=qs.slice(n); });
+  var rest=shuffle([].concat.apply([],chs.map(function(c){return by[c];}))); while(out.length<count && rest.length) out.push(rest.pop()); out=shuffle(out).slice(0,count);
+  return out.map(function(q){return q.qid;}); }
 function startDrillChapter(code){ var c=CH[code]; if(!c) return; startExam({mode:'drill',paper:num(c.paper),chapters:[code],count:15,limitSec:0,instant:true}); }
 function startDrill(){ var st=STATS; var chs=((st&&st.weak)||[]).map(function(c){return c.code;}).concat(((st&&st.untouched)||[]).map(function(c){return c.code;})).slice(0,4);
   if(!chs.length){ toast('Pehle kuch practice karo, phir weak areas pata chalenge'); return; }
@@ -418,7 +423,9 @@ function startDaily(){ var day=dkey(now()); var done=load('mf_daily'); if(done==
   startExam({mode:'daily',paper:num(picked[0].paper),chapters:Object.keys(papers).length>1?['MIX']:[picked[0].chapter],count:10,limitSec:12*60,instant:false,qids:picked.map(function(q){return q.qid;})}); }
 
 function startExam(o){ if(EXAM&&EXAM.active){ return confirmM('Ek test pehle se chal raha hai. Use chhod kar naya shuru karein?','Naya shuru karo',function(){ EXAM=null; saveExam(); startExam(o); }); }
-  var qids=o.qids; if(!qids){ var pool=bankQ().filter(function(q){ return num(q.paper)===o.paper && o.chapters.indexOf(q.chapter)>=0; }); if(!pool.length){ toast('Is chapter me abhi questions nahi hain'); return; } qids=shuffle(pool).slice(0,o.count).map(function(q){return q.qid;}); }
+  var qids=o.qids; if(!qids){ var pool=bankQ().filter(function(q){ return num(q.paper)===o.paper && o.chapters.indexOf(q.chapter)>=0; }); if(!pool.length){ toast('Is chapter me abhi questions nahi hain'); return; }
+    if(o.mode==='mock'){ qids=weightedPick(pool,o.count); } else qids=shuffle(pool).slice(0,o.count).map(function(q){return q.qid;}); }
+  if(o.limitSec===-1){ var tot=0; qids.forEach(function(id){ tot+=num((qById(id)||{}).timeSec)||72; }); o.limitSec=Math.max(300,Math.round(tot*1.1)); }
   EXAM={active:true,mode:o.mode,paper:o.paper,chapters:o.chapters,qids:qids,idx:0,ans:{},startedAt:now(),limitSec:o.limitSec||0,instant:!!o.instant,qStart:now()};
   COMBO=0; saveExam(); go('exam'); }
 
@@ -429,7 +436,7 @@ function viewExam(){ var v=$('#view'); if(!EXAM||!EXAM.active){ return go('pract
   var answered=Object.keys(E.ans).filter(function(k){return E.ans[k].given;}).length;
   var modeN={practice:'Practice',daily:'Aaj ka challenge',drill:'Drill',test:'Chapter test',mock:'Mock'}[E.mode];
   v.innerHTML='<div class="exam-top" style="margin:-12px -16px 0"><button class="ghost sm" onclick="quitExam()">✕</button><div class="grow"><b class="small">'+modeN+' · '+PSHORT[E.paper]+'</b><div class="tiny muted">Q '+(E.idx+1)+'/'+E.qids.length+' · '+answered+' done</div></div>'+(E.limitSec?'<div class="timer" id="timer">'+mmss(E.limitSec-(now()-E.startedAt)/1000)+'</div>':'<div class="tiny muted">no timer</div>')+'<button class="ghost sm" onclick="paletteModal()">▦</button></div>'+
-   '<div class="qcard"><div class="row mb"><span class="chip grow" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(chName(q.chapter))+'</span><span class="chip '+(q.difficulty==='H'?'red':q.difficulty==='M'?'gold':'green')+'">'+({E:'Easy',M:'Medium',H:'Hard'}[q.difficulty]||'')+'</span></div><div class="qtext">'+esc(q.question)+'</div>'+
+   '<div class="qcard"><div class="row mb"><span class="chip grow" style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(chName(q.chapter))+'</span><span class="chip '+(q.difficulty==='H'?'red':q.difficulty==='M'?'gold':'green')+'">'+({E:'Easy',M:'Medium',H:'Hard'}[q.difficulty]||'')+'</span>'+(num(q.timeSec)?'<span class="chip" title="Exam me itne time me karna hai">⏱ '+q.timeSec+'s</span>':'')+'</div><div class="qtext">'+esc(q.question)+'</div>'+
    '<div class="opts" id="opts">'+['A','B','C','D'].map(function(L){ return '<button class="opt" data-l="'+L+'" onclick="pick(\''+L+'\')"><i>'+L+'</i><span>'+esc(q['opt'+L])+'</span></button>'; }).join('')+'</div><div id="explain"></div></div>'+
    '<div class="exam-bottom"><button class="ghost" onclick="moveQ(-1)" '+(E.idx===0?'disabled':'')+'>‹ Prev</button>'+(E.instant?'':'<button class="ghost" onclick="toggleMark()">'+(a.marked?'★ Marked':'☆ Mark')+'</button><button class="ghost" onclick="clearAns()">Clear</button>')+
    (E.idx===E.qids.length-1?'<button class="primary" onclick="submitExam()">Submit</button>':'<button class="primary" onclick="moveQ(1)">Next ›</button>')+'</div>';
@@ -481,10 +488,11 @@ function viewResult(){ var v=$('#view'); nav(null); document.body.classList.add(
   v.innerHTML=html;
   if(s&&s.xpGained){ var el=$('#xpN'), n=0, target=s.xpGained, step=Math.max(1,Math.round(target/30)); var iv=setInterval(function(){ n=Math.min(target,n+step); el.textContent='+'+n; if(n>=target) clearInterval(iv); },30); }
 }
+function timeChip(a){ var q=qById(a.qid)||{}; var ideal=num(q.timeSec); var t=num(a.timeSec); if(!ideal&&!t) return ''; return '<span class="chip '+(ideal&&t>ideal*1.5?'red':'')+'" title="Aapka time / ideal time">⏱ '+(t?t+'s':'—')+(ideal?' / ideal '+ideal+'s':'')+'</span>'; }
 function viewReview(){ var v=$('#view'); nav(null); document.body.classList.add('noNav'); var R=REVIEW; if(!R){ return go('home'); } var only=ROUTE.p.all?false:true;
   var list=R.answers.filter(function(a){ return !only || !a.isCorrect; });
   v.innerHTML='<div class="row mb"><button class="ghost sm" onclick="go(\''+(R.from==='result'?'result':'progress')+'\')">‹ Back</button><h2 class="grow">Review</h2><button class="ghost sm" onclick="go(\'review\',{all:'+(only?'1':'')+'})">'+(only?'Sab dikhao':'Sirf galat')+'</button></div>'+
-   (list.length?list.map(function(a,i){ return '<div class="qcard"><div class="row mb"><span class="chip">'+esc(chName(a.chapter)).slice(0,36)+'</span><span class="chip '+(a.isCorrect?'green':a.given?'red':'')+'">'+(a.isCorrect?'✓ sahi':a.given?'✗ galat':'chhoda')+'</span></div><div class="qtext">'+esc(a.question)+'</div><div class="opts">'+['A','B','C','D'].map(function(L){ var cls=L===a.correct?'ok':L===a.given?'bad':''; return '<div class="opt '+cls+'"><i>'+L+'</i><span>'+esc(a['opt'+L])+'</span></div>'; }).join('')+'</div><div class="explain '+(a.isCorrect?'':'bad')+'">'+esc(a.explanation)+'</div></div>'; }).join(''):'<div class="card center"><h3>Sab sahi! 🎉</h3><p class="muted">Koi galat nahi.</p></div>');
+   (list.length?list.map(function(a,i){ return '<div class="qcard"><div class="row mb"><span class="chip">'+esc(chName(a.chapter)).slice(0,36)+'</span><span class="chip '+(a.isCorrect?'green':a.given?'red':'')+'">'+(a.isCorrect?'✓ sahi':a.given?'✗ galat':'chhoda')+'</span>'+timeChip(a)+'</div><div class="qtext">'+esc(a.question)+'</div><div class="opts">'+['A','B','C','D'].map(function(L){ var cls=L===a.correct?'ok':L===a.given?'bad':''; return '<div class="opt '+cls+'"><i>'+L+'</i><span>'+esc(a['opt'+L])+'</span></div>'; }).join('')+'</div><div class="explain '+(a.isCorrect?'':'bad')+'">'+esc(a.explanation)+'</div></div>'; }).join(''):'<div class="card center"><h3>Sab sahi! 🎉</h3><p class="muted">Koi galat nahi.</p></div>');
 }
 </script>
 <script>
