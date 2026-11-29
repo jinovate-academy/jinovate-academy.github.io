@@ -36,7 +36,7 @@ button:disabled{opacity:.5;cursor:default}
 button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
 .primary{background:var(--primary);color:var(--primary-fg)} .ghost{background:transparent;color:var(--ink-2);border:1px solid var(--line)} .danger{background:var(--red-soft);color:var(--red)} .good{background:var(--green-soft);color:var(--green)}
 .big{padding:15px 20px;font-size:17px;border-radius:14px;width:100%} .sm{padding:7px 12px;font-size:13px;border-radius:10px}
-input[type=text],input[type=number],input[type=password],input[type=date],input[type=tel],select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%}
+input[type=text],input[type=number],input[type=password],input[type=date],input[type=tel],input[type=email],select,textarea{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:11px 12px;width:100%}
 textarea{min-height:160px;resize:vertical;line-height:1.55} label{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
 .wrap{max-width:560px;margin:0 auto;padding:12px 16px} body.wide .wrap{max-width:1120px}
 header.top{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
@@ -239,7 +239,7 @@ function nav(items,cur){ var n=$('#nav'); if(!items){ n.hidden=true; document.bo
 
 function render(){
   var v=$('#view'); document.body.classList.toggle('wide', !!(ME && ME.role==='Director')); document.body.classList.toggle('inExam', ['exam','answer','wmock','wmockq'].indexOf(ROUTE.name)>=0);
-  if(!TOKEN||!ME){ nav(null); $('#sub').textContent=''; return viewLogin(); }
+  if(!TOKEN||!ME){ nav(null); $('#sub').textContent=''; return ROUTE.name==='register'?viewRegister():viewLogin(); }
   $('#sub').textContent=ME.name;
   if(!CFG||!CHAPTERS.length||(!BANK&&ME.role!=='Parent')){ v.innerHTML='<div class="card center"><p class="muted">Loading…</p></div>'; return boot().then(render, function(){ v.innerHTML='<div class="card center"><p>Load nahi hua.</p><button class="primary" onclick="render()">Dobara try karo</button></div>'; }); }
   var r=ROUTE.name;
@@ -264,6 +264,7 @@ function render(){
     if(r==='history') return viewHistory();
     return viewHome();
   }
+  if(r==='review') return viewReview();
   if(ME.role==='Parent'){ nav([['home','Aaj','🏠'],['history','Tests','📋'],['notes','Messages','💬'],['more','More','☰']], r); if(r==='notes') return viewNotes(); if(r==='history') return viewHistory(); if(r==='more') return viewMore(); return viewParent(); }
   nav(null); return viewDirector();
 }
@@ -271,10 +272,41 @@ function render(){
 /* ----- login ----- */
 function viewLogin(){ var v=$('#view');
   v.innerHTML='<div class="login"><div class="brand mb"><i>M</i><span>Mission Foundation</span></div><h1>CA Foundation<br>Jan 2027</h1><p class="muted mb">Student, Parent ya Director — apna code aur PIN daalo.</p>'+
-   '<div class="card"><form id="lf"><label>Code<input type="text" id="lc" placeholder="Jaise ANUBHAV" autocomplete="username" autocapitalize="characters" required></label><label>PIN<input type="password" id="lp" inputmode="numeric" placeholder="••••" autocomplete="current-password" required></label><button class="primary big" type="submit">Login</button></form></div>'+
+   '<div class="card"><form id="lf"><label>Code<input type="text" id="lc" placeholder="Jaise ARJUN427" autocomplete="username" autocapitalize="characters" required></label><label>PIN<input type="password" id="lp" inputmode="numeric" placeholder="••••" autocomplete="current-password" required></label><button class="primary big" type="submit">Login</button></form></div>'+
+   '<div id="regCard"></div>'+
    '<p class="tiny muted center">Powered by Jinovate</p></div>';
+  if(ROUTE.p.code){ $('#lc').value=ROUTE.p.code; }
+  api('regInfo').then(function(info){ var c=$('#regCard'); if(c&&info&&info.open) c.innerHTML='<div class="card row" style="border-color:var(--primary)"><div class="grow"><h3>Naye ho? Free register karo</h3><div class="small muted">Code aur PIN turant email par milega.</div></div><button class="primary" onclick="go(\'register\')">Register</button></div>'; }).catch(function(){});
   $('#lf').onsubmit=function(e){ e.preventDefault(); call('login',$('#lc').value.trim(),$('#lp').value,devId()).then(function(r){ TOKEN=r.token; ME=r.me; CFG=r.config; saveSess(); applyCfg(); location.hash=''; ROUTE={name:'home',p:{}}; render(); }).catch(function(){}); };
 }
+
+function viewRegister(){ var v=$('#view');
+  v.innerHTML='<div class="login"><div class="brand mb"><i>M</i><span>Mission Foundation</span></div><h1>Free register karo</h1><p class="muted mb" id="rgSub">CA Foundation Jan 2027 ki poori taiyaari — mock tests, AI checking, daily challenge.</p><div id="rgBody"><div class="card center muted">Loading…</div></div><p class="tiny muted center mt"><a href="#/" onclick="go(\'login\')">Pehle se account hai? Login karo</a> · Powered by Jinovate</p></div>';
+  call('regInfo').then(function(info){ var b=$('#rgBody');
+    if(!info.open){ b.innerHTML='<div class="card"><h3>Free registration band ho chuki hai</h3><p class="small muted mt">Jinovate se sampark karein.</p></div>'; return; }
+    $('#rgSub').innerHTML='Offer <b>'+esc(fmtDeadline(info.deadline))+'</b> tak. Code aur PIN turant aapke email par aayega.';
+    b.innerHTML='<div class="card"><form id="rf" autocomplete="on">'+
+      '<label>Poora naam<input type="text" id="rName" required maxlength="60" autocomplete="name" placeholder="Apna naam"></label>'+
+      '<label>Mobile (WhatsApp)<input type="tel" id="rPhone" required inputmode="numeric" maxlength="13" autocomplete="tel" placeholder="10 digit"></label>'+
+      '<label>Email<input id="rEmail" type="email" required autocomplete="email" placeholder="aapka@email.com"></label>'+
+      '<label>Parent ka email <span class="muted" style="font-weight:400">(optional, roz report ke liye)</span><input id="rPEmail" type="email" placeholder="parent@email.com"></label>'+
+      '<input id="rWeb" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">'+
+      '<div class="callout mt"><b>Free access ke rules</b><ol class="small" style="margin:8px 0 0 18px">'+info.rules.map(function(r){ return '<li style="margin:4px 0">'+r+'</li>'; }).join('')+'</ol></div>'+
+      '<label class="row mt" style="gap:10px;align-items:flex-start;font-weight:500"><input type="checkbox" id="rAgree" style="width:22px;height:22px;margin-top:2px;flex:none"><span>Maine rules padh liye, mujhe manzoor hain.</span></label>'+
+      '<button class="primary big mt" type="submit" id="rBtn">Register karo — free</button></form></div>';
+    $('#rf').onsubmit=function(e){ e.preventDefault(); if(!$('#rAgree').checked){ toast('Rules manzoor karna zaroori hai'); return; }
+      var btn=$('#rBtn'); btn.disabled=true; btn.textContent='Register ho raha hai…';
+      call('register',{name:$('#rName').value,phone:$('#rPhone').value,email:$('#rEmail').value,parentEmail:$('#rPEmail').value,website:$('#rWeb').value,agree:true}).then(function(r){
+        if(!r.code){ b.innerHTML='<div class="card">Ho gaya.</div>'; return; }
+        b.innerHTML='<div class="card center"><div style="font-size:48px">🎉</div><h2 class="mt">Welcome, '+esc(r.name)+'!</h2><p class="small muted mt">'+(r.mailed?'Ye details aapke email par bhi bhej di hain (spam folder bhi dekh lena).':'Email nahi ja paya — ye details note kar lo.')+'</p>'+
+          '<div class="row mt" style="justify-content:center;gap:12px"><div class="card flat" style="margin:0"><div class="tiny muted">Code</div><div style="font-size:28px;font-weight:800;letter-spacing:1px">'+esc(r.code)+'</div></div><div class="card flat" style="margin:0"><div class="tiny muted">PIN</div><div style="font-size:28px;font-weight:800;letter-spacing:3px">'+esc(r.pin)+'</div></div></div>'+
+          (r.parentCode?'<p class="small muted mt">Parent ka login ('+esc(r.parentCode)+') unke email par gaya hai.</p>':'')+
+          '<p class="small mt">Kal se roz kam se kam <b>Aaj ka challenge</b> karna — streak tooti to free access khatam.</p>'+
+          '<button class="primary big mt" onclick="go(\'login\',{code:\''+esc(r.code)+'\'})">Login karo →</button></div>';
+      }).catch(function(){ btn.disabled=false; btn.textContent='Register karo — free'; }); };
+  }).catch(function(){ $('#rgBody').innerHTML='<div class="card center"><p>Load nahi hua.</p><button class="primary" onclick="viewRegister()">Dobara try karo</button></div>'; });
+}
+function fmtDeadline(k){ var m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; var p=String(k).split('-'); return p.length===3?(+p[2])+' '+m[+p[1]-1]+' '+p[0]:k; }
 
 /* ----- stats-driven snippets reused across views ----- */
 function levelName(){ return STATS?STATS.level.name:''; }
@@ -334,7 +366,7 @@ function historyList(list){ if(!list||!list.length) return '<div class="card cen
   return '<div class="list mb">'+list.map(function(a){ var modeN={practice:'Practice',daily:'Daily challenge',drill:'Drill',test:'Chapter test',mock:'Full mock',revision:'Galti revision'}[a.mode]||a.mode; return '<div class="item" onclick="openAttempt(\''+a.attemptId+'\')"><div class="grow"><div class="t">'+modeN+' · '+(PSHORT[num(a.paper)]||'Mix')+'</div><div class="s">'+fmtDT(a.submittedAt)+' · '+a.attempted+'/'+a.totalQ+' attempted · '+mmss(a.durationSec)+'</div></div><div class="right"><b class="mono" style="font-family:var(--display);font-size:18px;color:'+(num(a.pct)>=60?'var(--green)':num(a.pct)>=40?'var(--gold)':'var(--red)')+'">'+a.pct+'%</b><div class="tiny muted">'+a.correct+'✓ '+a.wrong+'✗</div></div></div>'; }).join('')+'</div>'; }
 function viewHistory(){ var v=$('#view'); v.innerHTML='<h1 class="mb">Tests</h1><div class="card center muted">Loading…</div>';
   call('home',TOKEN,SEL).then(function(h){ HOME=h; STATS=h.stats; v.innerHTML='<h1 class="mb">Tests</h1>'+historyList(h.stats.recent); }).catch(function(){}); }
-function openAttempt(id){ call('attemptDetail',TOKEN,id).then(function(d){ REVIEW={attempt:d.attempt,answers:d.answers,from:ROUTE.name}; go('review'); }).catch(function(){}); }
+function openAttempt(id){ call('attemptDetail',TOKEN,id).then(function(d){ REVIEW={attempt:d.attempt,answers:d.answers,from:ROUTE.name,back:location.hash}; go('review'); }).catch(function(){}); }
 
 function viewBadges(){ var v=$('#view'); var st=STATS; if(!st){ v.innerHTML='<div class="card center muted">Loading…</div>'; return refreshHome().then(viewBadges); }
   v.innerHTML='<h1 class="mb">Badges · '+st.badgeCount+'/'+st.badges.length+'</h1><div class="badges">'+st.badges.map(function(b){ return '<div class="badge '+(b.earned?'':'lock')+'"><span class="ic">'+b.icon+'</span><b>'+esc(b.name)+'</b><span>'+esc(b.desc)+'</span>'+(b.earned&&b.at?'<span class="tiny">'+fmtDate(b.at)+'</span>':'')+'</div>'; }).join('')+'</div>'; }
@@ -502,7 +534,7 @@ function viewResult(){ var v=$('#view'); nav(null); document.body.classList.add(
 function timeChip(a){ var q=qById(a.qid)||{}; var ideal=num(q.timeSec); var t=num(a.timeSec); if(!ideal&&!t) return ''; return '<span class="chip '+(ideal&&t>ideal*1.5?'red':'')+'" title="Aapka time / ideal time">⏱ '+(t?t+'s':'—')+(ideal?' / ideal '+ideal+'s':'')+'</span>'; }
 function viewReview(){ var v=$('#view'); nav(null); document.body.classList.add('noNav'); var R=REVIEW; if(!R){ return go('home'); } var only=ROUTE.p.all?false:true;
   var list=R.answers.filter(function(a){ return !only || !a.isCorrect; });
-  v.innerHTML='<div class="row mb"><button class="ghost sm" onclick="go(\''+(R.from==='result'?'result':'progress')+'\')">‹ Back</button><h2 class="grow">Review</h2><button class="ghost sm" onclick="go(\'review\',{all:'+(only?'1':'')+'})">'+(only?'Sab dikhao':'Sirf galat')+'</button></div>'+
+  v.innerHTML='<div class="row mb"><button class="ghost sm" onclick="'+(ME.role==='Student'?'go(\''+(R.from==='result'?'result':'progress')+'\')':'location.hash=REVIEW.back||\'#/\'')+'">‹ Back</button><h2 class="grow">Review</h2><button class="ghost sm" onclick="go(\'review\',{all:'+(only?'1':'')+'})">'+(only?'Sab dikhao':'Sirf galat')+'</button></div>'+
    (list.length?list.map(function(a,i){ return '<div class="qcard"><div class="row mb"><span class="chip">'+esc(chName(a.chapter)).slice(0,36)+'</span><span class="chip '+(a.isCorrect?'green':a.given?'red':'')+'">'+(a.isCorrect?'✓ sahi':a.given?'✗ galat':'chhoda')+'</span>'+timeChip(a)+'</div><div class="qtext">'+esc(a.question)+'</div><div class="opts">'+['A','B','C','D'].map(function(L){ var cls=L===a.correct?'ok':L===a.given?'bad':''; return '<div class="opt '+cls+'"><i>'+L+'</i><span>'+esc(a['opt'+L])+'</span></div>'; }).join('')+'</div><div class="explain '+(a.isCorrect?'':'bad')+'">'+esc(a.explanation)+'</div></div>'; }).join(''):'<div class="card center"><h3>Sab sahi! 🎉</h3><p class="muted">Koi galat nahi.</p></div>');
 }
 </script>
@@ -666,7 +698,7 @@ function viewDirector(){ var v=$('#view'); var tab=ROUTE.p.tab||'overview'; var 
     if(tab==='log'){ html+='<div class="card"><h3 class="mb">Padhai log</h3><div class="tbl"><table><tr><th>Date</th><th>Type</th><th>Paper / Chapter</th><th class="n">Hrs</th><th>Note</th><th>Doubt</th></tr>'+(d.logs.length?d.logs.map(function(l){ return '<tr><td>'+fmtKey(l.date)+'</td><td>'+esc(l.type)+'</td><td>'+(l.paper?PSHORT[num(l.paper)]+' · ':'')+esc(chName(l.chapter))+'</td><td class="n">'+l.hours+'</td><td>'+esc(l.note)+'</td><td style="color:var(--red)">'+esc(l.doubt)+'</td></tr>'; }).join(''):'<tr><td colspan="6" class="muted">Koi entry nahi.</td></tr>')+'</table></div></div>'; }
     if(tab==='notes'){ html+='<div class="cols"><div class="card"><h3 class="mb">Message bhejo</h3><form id="dnf"><label>Kisko<select id="dnto"><option value="'+esc(s.code)+'">'+esc(s.name)+' (student)</option><option value="PARENTS">Parents</option><option value="ALL">Student + Parents</option></select></label><label>Message<textarea id="dntext" style="min-height:90px"></textarea></label><button class="primary big" type="submit">Bhejo</button></form></div>'+
       '<div class="card"><h3 class="mb">Thread</h3><div class="list">'+(d.notes.length?d.notes.map(function(n){ var mine=n.from===ME.code; return '<div class="item" style="flex-direction:column;align-items:stretch;'+(mine?'background:var(--primary-soft);border-color:transparent':n.type==='doubt'?'border-color:var(--red)':'')+'"><div class="row"><b class="small">'+esc(mine?'Aap':n.from)+'</b><span class="tiny muted">→ '+esc(n.to)+' · '+fmtDT(n.at)+(n.seenAt?' · seen':'')+'</span></div><div class="ans small">'+esc(n.text)+'</div></div>'; }).join(''):'<p class="muted small">Koi message nahi.</p>')+'</div></div></div>'; }
-    if(tab==='users'){ html+='<div class="cols"><div class="card"><h3 class="mb">Logins</h3><div class="tbl"><table><tr><th>Code</th><th>Naam</th><th>Role</th><th>Linked</th><th>Email</th><th>Active</th><th>Last seen</th><th></th></tr>'+d.users.map(function(u){ return '<tr><td><b>'+esc(u.code)+'</b></td><td>'+esc(u.name)+'</td><td>'+esc(u.role)+'</td><td>'+esc(u.linkedTo)+'</td><td class="small">'+esc(u.email||'—')+'</td><td>'+(u.active?'✅':'⛔')+'</td><td class="muted">'+(u.lastSeen?ago(u.lastSeen):'—')+'</td><td><button class="sm" onclick="editUser(\''+esc(u.code)+'\')">Edit</button></td></tr>'; }).join('')+'</table></div></div>'+
+    if(tab==='users'){ html+='<div class="cols"><div class="card"><h3 class="mb">Logins</h3><div class="tbl"><table><tr><th>Code</th><th>Naam</th><th>Role</th><th>Linked</th><th>Email</th><th>Active</th><th>Last seen</th><th></th></tr>'+d.users.map(function(u){ return '<tr><td><b>'+esc(u.code)+'</b></td><td>'+esc(u.name)+'</td><td>'+esc(u.role)+(u.plan?' <span class="chip">'+esc(u.plan)+'</span>':'')+'</td><td>'+esc(u.linkedTo)+'</td><td class="small">'+esc(u.email||'—')+'</td><td>'+(u.active?'✅':'⛔')+'</td><td class="muted">'+(u.lastSeen?ago(u.lastSeen):'—')+'</td><td><button class="sm" onclick="editUser(\''+esc(u.code)+'\')">Edit</button></td></tr>'; }).join('')+'</table></div></div>'+
       '<div class="card"><h3 class="mb">Naya login</h3><form id="nuf"><div class="grid2"><label>Code<input type="text" id="nuCode" placeholder="ROHAN" required style="text-transform:uppercase"></label><label>PIN<input type="text" id="nuPin" placeholder="4 digit" required></label></div><label>Naam<input type="text" id="nuName" required></label><div class="grid2"><label>Role<select id="nuRole"><option>Student</option><option>Parent</option><option>Director</option></select></label><label>Parent → student code<input type="text" id="nuLink" placeholder="ANUBHAV" style="text-transform:uppercase"></label></div><div class="grid2"><label>Phone<input type="tel" id="nuPhone"></label><label>Email (daily report)<input type="text" id="nuEmail" placeholder="parents ke liye"></label></div><button class="primary big" type="submit">Add karo</button></form><p class="tiny muted mt">Student ke liye uska code + PIN, parents ke liye alag code jisme linkedTo = student code.</p></div></div>'; }
     if(tab==='settings'){ html+='<div class="cols"><div class="card"><h3 class="mb">Settings</h3>'+[['examDate','Exam date (pehla paper)','date'],['examDates','Chaaron dates (comma)','text'],['dailyGoalQ','Daily goal – questions','number'],['dailyGoalSubj','Daily goal – likhit','number'],['targetPerPaper','Target per paper','number'],['negMark','Negative marking (P3/P4 mock)','number'],['appName','App ka naam','text']].map(function(k){ return '<form class="row mb" onsubmit="return setCfg(event,\''+k[0]+'\')"><label class="grow" style="margin:0">'+k[1]+'<input type="'+k[2]+'" step="any" value="'+esc(CFG[k[0]])+'"></label><button class="sm" type="submit" style="margin-top:22px">Save</button></form>'; }).join('')+'</div>'+
       '<div class="card"><h3 class="mb">Question bank</h3><div class="grid2 mb"><div class="tile"><b>'+d.bank.mcq+'</b><span>MCQs</span></div><div class="tile"><b>'+d.bank.subj+'</b><span>Likhit questions</span></div></div><p class="small muted">Sheet ke <b>Questions</b> / <b>Subjective</b> tab me row add karo, phir yahan version badhao — sab devices pe naya bank load hoga.</p><form class="row" onsubmit="return setCfg(event,\'bankVersion\')"><input type="number" value="'+esc(CFG.bankVersion)+'" style="width:100px"><button class="primary sm" type="submit">Version bump</button></form>'+
