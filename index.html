@@ -90,6 +90,21 @@ header.top .wrap{display:flex;align-items:center;gap:12px;padding:10px 16px} hea
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .status-ok{color:var(--gold)}} :root[data-theme="dark"] .status-ok{color:var(--gold)}
 /* ---------- exam ---------- */
 .exam-top{position:sticky;top:0;z-index:25;background:var(--surface);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px}
+.omr{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
+.omr-row{display:flex;align-items:center;gap:4px;padding:4px 6px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.omr-row .n{width:28px;font-weight:700;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.omr-row .b{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--line);background:transparent;font-weight:700;font-size:12px;color:var(--ink-2);cursor:pointer;padding:0}
+.omr-row .b.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.omr.res .omr-row{gap:8px} .omr.res .g{font-weight:800;width:16px} .omr.res .k{font-size:12px;color:var(--ink-2)}
+.omr.res .ok{border-color:var(--green)} .omr.res .bad{border-color:var(--red);background:rgba(210,71,59,.07)} .omr.res .skip{opacity:.7}
+.upl{margin:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:10px}
+.pages{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.pg{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:3/4;background:var(--surface-2)}
+.pg img{width:100%;height:100%;object-fit:cover;display:block} .pg .pdf{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;font-weight:800;font-size:13px;text-align:center}
+.pg span{position:absolute;left:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:1px 6px;border-radius:6px}
+.pg .x{position:absolute;right:3px;top:3px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.65);color:#fff;font-size:15px;line-height:1;padding:0;cursor:pointer}
+.bar i.indet{width:35%;animation:indet 1.4s ease-in-out infinite} @keyframes indet{from{transform:translateX(-100%)}to{transform:translateX(300%)}}
+@media (prefers-reduced-motion:reduce){.bar i.indet{animation:none;width:100%}}
 .timer{font-family:var(--display);font-weight:800;font-size:22px;font-variant-numeric:tabular-nums;letter-spacing:-.02em} .timer.low{color:var(--red)}
 .qcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px;margin:12px 0;box-shadow:var(--shadow)}
 .qtext{font-size:17px;line-height:1.55;white-space:pre-wrap;margin-bottom:12px}
@@ -238,7 +253,7 @@ function nav(items,cur){ var n=$('#nav'); if(!items){ n.hidden=true; document.bo
   n.innerHTML=items.map(function(it){ return '<button class="'+(it[0]===cur?'on':'')+'" onclick="go(\''+it[0]+'\')"><span class="ic">'+it[2]+'</span>'+esc(it[1])+'</button>'; }).join(''); }
 
 function render(){
-  var v=$('#view'); document.body.classList.toggle('wide', !!(ME && ME.role==='Director')); document.body.classList.toggle('inExam', ['exam','answer','wmock','wmockq'].indexOf(ROUTE.name)>=0);
+  var v=$('#view'); document.body.classList.toggle('wide', !!(ME && ME.role==='Director')); document.body.classList.toggle('inExam', ['exam','answer','wmock','wmockq','icaimcq'].indexOf(ROUTE.name)>=0);
   if(!TOKEN||!ME){ nav(null); $('#sub').textContent=''; return ROUTE.name==='register'?viewRegister():viewLogin(); }
   $('#sub').textContent=ME.name;
   if(!CFG||!CHAPTERS.length||(!BANK&&ME.role!=='Parent')){ v.innerHTML='<div class="card center"><p class="muted">Loading…</p></div>'; return boot().then(render, function(){ v.innerHTML='<div class="card center"><p>Load nahi hua.</p><button class="primary" onclick="render()">Dobara try karo</button></div>'; }); }
@@ -262,9 +277,15 @@ function render(){
     if(r==='more') return viewMore();
     if(r==='notes') return viewNotes();
     if(r==='history') return viewHistory();
+    if(r==='icai') return viewIcai();
+    if(r==='icaimcq') return viewIcaiMcq();
+    if(r==='icaisubj') return viewIcaiSubj();
+    if(r==='icaijob') return viewIcaiJob();
+    if(r==='icaires') return viewIcaiRes();
     return viewHome();
   }
   if(r==='review') return viewReview();
+  if(r==='icaires') return viewIcaiRes();
   if(ME.role==='Parent'){ nav([['home','Aaj','🏠'],['history','Tests','📋'],['notes','Messages','💬'],['more','More','☰']], r); if(r==='notes') return viewNotes(); if(r==='history') return viewHistory(); if(r==='more') return viewMore(); return viewParent(); }
   nav(null); return viewDirector();
 }
@@ -337,6 +358,7 @@ function viewHome(){ var v=$('#view'); var st=STATS;
   html+='<div class="actions"><button class="act hi" onclick="startDaily()"><span class="ic">⚡</span>Aaj ka challenge<small>20 Q · ~20 min · +50 XP bonus</small></button>'+
    '<button class="act" onclick="go(\'practice\')"><span class="ic">🎯</span>Practice<small>Chapter chuno, turant feedback</small></button>'+
    '<button class="act" onclick="go(\'written\')"><span class="ic">✍️</span>Likhit answer<small>AI check · Accounts & Laws</small></button>'+
+   '<button class="act" onclick="go(\'icai\')"><span class="ic">🏛️</span>ICAI asli papers<small>Pichhle exam papers · OMR + answer sheet check</small></button>'+
    '<button class="act" onclick="go(\'log\')"><span class="ic">📓</span>Padhai log karo<small>Ghante + doubt bhejo</small></button></div>';
   if(weak.length||untouched.length){ html+='<div class="card"><h3 class="mb">Yahan dhyan do</h3><div class="list">'+
     weak.map(function(c){ return '<div class="item" onclick="startDrillChapter(\''+c.code+'\')"><span class="dot w"></span><div class="grow"><div class="t">'+esc(c.name)+'</div><div class="s">'+PSHORT[c.paper]+' · '+c.recentAccuracy+'% sahi · weak</div></div><button class="sm primary">Drill</button></div>'; }).join('')+
@@ -363,10 +385,10 @@ function viewProgress(){ var v=$('#view'); var st=STATS; if(!st){ v.innerHTML='<
   v.innerHTML=html;
 }
 function historyList(list){ if(!list||!list.length) return '<div class="card center muted">Abhi koi test nahi diya.</div>';
-  return '<div class="list mb">'+list.map(function(a){ var modeN={practice:'Practice',daily:'Daily challenge',drill:'Drill',test:'Chapter test',mock:'Full mock',revision:'Galti revision'}[a.mode]||a.mode; return '<div class="item" onclick="openAttempt(\''+a.attemptId+'\')"><div class="grow"><div class="t">'+modeN+' · '+(PSHORT[num(a.paper)]||'Mix')+'</div><div class="s">'+fmtDT(a.submittedAt)+' · '+a.attempted+'/'+a.totalQ+' attempted · '+mmss(a.durationSec)+'</div></div><div class="right"><b class="mono" style="font-family:var(--display);font-size:18px;color:'+(num(a.pct)>=60?'var(--green)':num(a.pct)>=40?'var(--gold)':'var(--red)')+'">'+a.pct+'%</b><div class="tiny muted">'+a.correct+'✓ '+a.wrong+'✗</div></div></div>'; }).join('')+'</div>'; }
+  return '<div class="list mb">'+list.map(function(a){ var modeN={practice:'Practice',daily:'Daily challenge',drill:'Drill',test:'Chapter test',mock:'Full mock',revision:'Galti revision',icai:'ICAI paper'}[a.mode]||a.mode; return '<div class="item" onclick="openAttempt(\''+a.attemptId+'\')"><div class="grow"><div class="t">'+modeN+' · '+(PSHORT[num(a.paper)]||'Mix')+'</div><div class="s">'+fmtDT(a.submittedAt)+' · '+a.attempted+'/'+a.totalQ+' attempted · '+mmss(a.durationSec)+'</div></div><div class="right"><b class="mono" style="font-family:var(--display);font-size:18px;color:'+(num(a.pct)>=60?'var(--green)':num(a.pct)>=40?'var(--gold)':'var(--red)')+'">'+a.pct+'%</b><div class="tiny muted">'+a.correct+'✓ '+a.wrong+'✗</div></div></div>'; }).join('')+'</div>'; }
 function viewHistory(){ var v=$('#view'); v.innerHTML='<h1 class="mb">Tests</h1><div class="card center muted">Loading…</div>';
   call('home',TOKEN,SEL).then(function(h){ HOME=h; STATS=h.stats; v.innerHTML='<h1 class="mb">Tests</h1>'+historyList(h.stats.recent); }).catch(function(){}); }
-function openAttempt(id){ call('attemptDetail',TOKEN,id).then(function(d){ REVIEW={attempt:d.attempt,answers:d.answers,from:ROUTE.name,back:location.hash}; go('review'); }).catch(function(){}); }
+function openAttempt(id){ call('attemptDetail',TOKEN,id).then(function(d){ if(d.icai){ REVIEW={back:location.hash}; ICAI_RES=d.icai; go('icaires'); return; } REVIEW={attempt:d.attempt,answers:d.answers,from:ROUTE.name,back:location.hash}; go('review'); }).catch(function(){}); }
 
 function viewBadges(){ var v=$('#view'); var st=STATS; if(!st){ v.innerHTML='<div class="card center muted">Loading…</div>'; return refreshHome().then(viewBadges); }
   v.innerHTML='<h1 class="mb">Badges · '+st.badgeCount+'/'+st.badges.length+'</h1><div class="badges">'+st.badges.map(function(b){ return '<div class="badge '+(b.earned?'':'lock')+'"><span class="ic">'+b.icon+'</span><b>'+esc(b.name)+'</b><span>'+esc(b.desc)+'</span>'+(b.earned&&b.at?'<span class="tiny">'+fmtDate(b.at)+'</span>':'')+'</div>'; }).join('')+'</div>'; }
@@ -488,7 +510,7 @@ function viewExam(){ var v=$('#view'); if(!EXAM||!EXAM.active){ return go('pract
   window.scrollTo(0,0);
 }
 function paintOpts(q,given,instant){ $$('#opts .opt').forEach(function(b){ var L=b.dataset.l; b.classList.remove('sel','ok','bad'); if(instant){ if(L===q.correct) b.classList.add('ok'); else if(L===given) b.classList.add('bad'); b.disabled=true; } else if(L===given) b.classList.add('sel'); });
-  if(instant){ var ok=given===q.correct; $('#explain').innerHTML='<div class="explain '+(ok?'':'bad')+'"><b>'+(ok?'✓ Sahi!':'✗ Galat — sahi jawab '+q.correct)+'</b><br>'+esc(q.explanation)+'</div>'; } }
+  if(instant){ var ok=given===q.correct; $('#explain').innerHTML='<div class="explain '+(ok?'':'bad')+'"><b>'+(ok?'✓ Sahi!':'✗ Galat — sahi jawab '+q.correct)+'</b><br>'+esc(q.explanation)+'<div class="tiny mt"><a href="#/" onclick="reportQ(\''+q.qid+'\',\''+given+'\');return false">⚑ Galti lagi? Report karo</a></div></div>'; } }
 function pick(L){ var E=EXAM; var q=qById(E.qids[E.idx]); var a=E.ans[q.qid]; if(E.instant&&a.given) return; a.given=L; a.time+=Math.round((now()-E.qStart)/1000); E.qStart=now(); saveExam();
   if(E.instant){ var ok=L===q.correct; paintOpts(q,L,true); if(ok){ COMBO++; floatXp('+10 XP'); if(COMBO>=3) comboPop(COMBO+' in a row 🔥'); } else { COMBO=0; } if(navigator.vibrate) navigator.vibrate(ok?20:[40,40,40]); var ex=$('#explain'); if(ex) ex.scrollIntoView({behavior:'smooth',block:'nearest'}); }
   else { paintOpts(q,L,false); if(E.idx<E.qids.length-1) setTimeout(function(){ moveQ(1); },250); }
@@ -535,7 +557,7 @@ function timeChip(a){ var q=qById(a.qid)||{}; var ideal=num(q.timeSec); var t=nu
 function viewReview(){ var v=$('#view'); nav(null); document.body.classList.add('noNav'); var R=REVIEW; if(!R){ return go('home'); } var only=ROUTE.p.all?false:true;
   var list=R.answers.filter(function(a){ return !only || !a.isCorrect; });
   v.innerHTML='<div class="row mb"><button class="ghost sm" onclick="'+(ME.role==='Student'?'go(\''+(R.from==='result'?'result':'progress')+'\')':'location.hash=REVIEW.back||\'#/\'')+'">‹ Back</button><h2 class="grow">Review</h2><button class="ghost sm" onclick="go(\'review\',{all:'+(only?'1':'')+'})">'+(only?'Sab dikhao':'Sirf galat')+'</button></div>'+
-   (list.length?list.map(function(a,i){ return '<div class="qcard"><div class="row mb"><span class="chip">'+esc(chName(a.chapter)).slice(0,36)+'</span><span class="chip '+(a.isCorrect?'green':a.given?'red':'')+'">'+(a.isCorrect?'✓ sahi':a.given?'✗ galat':'chhoda')+'</span>'+timeChip(a)+'</div><div class="qtext">'+esc(a.question)+'</div><div class="opts">'+['A','B','C','D'].map(function(L){ var cls=L===a.correct?'ok':L===a.given?'bad':''; return '<div class="opt '+cls+'"><i>'+L+'</i><span>'+esc(a['opt'+L])+'</span></div>'; }).join('')+'</div><div class="explain '+(a.isCorrect?'':'bad')+'">'+esc(a.explanation)+'</div></div>'; }).join(''):'<div class="card center"><h3>Sab sahi! 🎉</h3><p class="muted">Koi galat nahi.</p></div>');
+   (list.length?list.map(function(a,i){ return '<div class="qcard"><div class="row mb"><span class="chip">'+esc(chName(a.chapter)).slice(0,36)+'</span><span class="chip '+(a.isCorrect?'green':a.given?'red':'')+'">'+(a.isCorrect?'✓ sahi':a.given?'✗ galat':'chhoda')+'</span>'+timeChip(a)+'</div><div class="qtext">'+esc(a.question)+'</div><div class="opts">'+['A','B','C','D'].map(function(L){ var cls=L===a.correct?'ok':L===a.given?'bad':''; return '<div class="opt '+cls+'"><i>'+L+'</i><span>'+esc(a['opt'+L])+'</span></div>'; }).join('')+'</div><div class="explain '+(a.isCorrect?'':'bad')+'">'+esc(a.explanation)+(ME.role==='Student'?'<div class="tiny mt"><a href="#/" onclick="reportQ(\''+a.qid+'\',\''+(a.given||'')+'\');return false">⚑ Galti lagi? Report karo</a></div>':'')+'</div></div>'; }).join(''):'<div class="card center"><h3>Sab sahi! 🎉</h3><p class="muted">Koi galat nahi.</p></div>');
 }
 </script>
 <script>
@@ -550,23 +572,26 @@ function viewWritten(){ var v=$('#view'); var p=num(ROUTE.p.paper)||1; if(p>2) p
     v.innerHTML='<h1 class="mb">Likhit answers</h1><p class="small muted mb">Accounts aur Laws ka asli paper likhit hai. Yahan likho (ya copy ki photo lo) — AI examiner marks + feedback dega, Umang sir review karenge.</p>'+
      '<div class="tabs">'+[1,2].map(function(x){ return '<button class="'+(x===p?'on':'')+'" onclick="go(\'written\',{paper:'+x+'})">'+PAPER[x]+'</button>'; }).join('')+'</div>'+
      '<div class="card row" style="border-color:var(--primary)"><div class="grow"><h3>📝 Full likhit mock</h3><div class="small muted">'+PAPER[p]+' · 100 marks · 3 ghante · Q1 + koi 4 · AI checking'+(WM&&!WM.submitted?' · <b>ek mock chal raha hai</b>':'')+'</div></div><button class="primary" onclick="go(\'wmock\',{paper:'+p+'})">'+(WM&&!WM.submitted?'Resume':'Start')+'</button></div>'+
+     '<div class="card row"><div class="grow"><h3>🏛️ ICAI ka asli paper</h3><div class="small muted">Pichhle exam ka paper likho, poori answer sheet upload karo — ICAI Suggested Answers se check</div></div><button class="ghost" onclick="go(\'icai\',{paper:'+p+'})">Kholo</button></div>'+
      (chs.length?chs.map(function(c){ return '<div class="card"><h3 class="mb">'+esc(c.name)+'</h3><div class="list">'+byCh[c.code].map(function(s){ var d=done[s.sid]; return '<div class="item" onclick="go(\'answer\',{sid:\''+s.sid+'\'})"><div class="grow"><div class="t small">'+esc(s.question).slice(0,110)+(s.question.length>110?'…':'')+'</div><div class="s">'+s.marks+' marks · '+({E:'Easy',M:'Medium',H:'Hard'}[s.difficulty]||'')+(d?' · '+d.n+'x done':'')+'</div></div>'+(d?'<span class="chip '+(pct(d.marks,d.max)>=60?'green':pct(d.marks,d.max)>=40?'gold':'red')+'">'+d.marks+'/'+d.max+'</span>':'<span class="chip">›</span>')+'</div>'; }).join('')+'</div></div>'; }).join(''):'<div class="card center muted">Is paper ke likhit questions abhi load nahi hue.</div>'); }
   draw(); if(!SUBJ_DONE){ call('mySubjective',TOKEN).then(function(d){ SUBJ_DONE=d; if(ROUTE.name==='written') draw(); }).catch(function(){}); }
 }
-function viewAnswer(){ var v=$('#view'); var s=sById(ROUTE.p.sid); if(!s){ return go('written'); } ANS_PHOTO=null; ANS_START=now(); nav(null); document.body.classList.add('noNav');
+function viewAnswer(){ var v=$('#view'); var s=sById(ROUTE.p.sid); if(!s){ return go('written'); } ANS_PHOTO=[]; ANS_START=now(); nav(null); document.body.classList.add('noNav');
   v.innerHTML='<div class="row mb"><button class="ghost sm" onclick="go(\'written\',{paper:'+num(s.paper)+'})">‹ Back</button><div class="grow"><b class="small">'+esc(chName(s.chapter))+'</b></div><span class="chip gold">'+s.marks+' marks</span><span class="timer small" id="atimer">0:00</span></div>'+
    '<div class="qcard"><div class="qtext">'+esc(s.question)+'</div></div>'+
    '<div class="card"><label>Apna answer likho (exam jaisa: provision → application → conclusion)</label><textarea id="atext" placeholder="Yahan likho… ya neeche se copy ki photo lagao"></textarea>'+
-   '<div class="row mt"><label class="ghost sm" style="margin:0;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid var(--line);border-radius:10px">📷 Copy ki photo<input type="file" accept="image/*" capture="environment" id="aphoto" class="sr"></label><span class="small muted" id="aphotoName"></span></div><div id="aprev" class="mt"></div>'+
-   '<button class="primary big mt" id="acheck">AI se check karwao →</button><p class="tiny muted mt">Draft auto-save hota hai. Photo ~300KB tak compress hoti hai.</p></div>';
+   '<div class="row mt" style="gap:8px;flex-wrap:wrap"><label class="ghost sm upl">📷 Photo lo<input type="file" accept="image/*" capture="environment" id="aphoto" class="sr"></label><label class="ghost sm upl">🖼 Gallery (kai pages)<input type="file" accept="image/*" multiple id="agal" class="sr"></label><label class="ghost sm upl">📑 PDF<input type="file" accept="application/pdf" id="apdf" class="sr"></label></div><div id="aprev" class="mt"></div><span class="tiny muted" id="aphotoName"></span>'+
+   '<button class="primary big mt" id="acheck">AI se check karwao →</button><p class="tiny muted mt">Draft auto-save hota hai. 8 pages tak photo ya ek PDF laga sakte ho.</p></div>';
   var draft=load('mf_draft_'+s.sid); if(draft) $('#atext').value=draft;
   $('#atext').oninput=function(){ store('mf_draft_'+s.sid,$('#atext').value); };
   clearInterval(ANS_TIMER); ANS_TIMER=setInterval(function(){ var t=$('#atimer'); if(!t){ clearInterval(ANS_TIMER); return; } t.textContent=mmss((now()-ANS_START)/1000); },1000);
-  $('#aphoto').onchange=function(){ var f=this.files[0]; if(!f) return; compressImage(f,1280,0.72).then(function(dataUrl){ ANS_PHOTO=dataUrl; $('#aphotoName').textContent=Math.round(dataUrl.length*0.75/1024)+' KB'; $('#aprev').innerHTML='<img src="'+dataUrl+'" style="max-width:100%;border-radius:12px;border:1px solid var(--line)">'; }).catch(function(){ toast('Photo load nahi hui'); }); };
-  $('#acheck').onclick=function(){ var text=$('#atext').value.trim(); if(!text&&!ANS_PHOTO){ toast('Pehle answer likho ya photo lagao'); return; }
-    if(text && text.length<40 && !ANS_PHOTO){ toast('Thoda aur likho — kam se kam 2-3 lines'); return; }
+  function drawPages(){ $('#aprev').innerHTML=pagesHtml(ANS_PHOTO,'ansRm'); $('#aphotoName').textContent=ANS_PHOTO.length?ANS_PHOTO.length+' page(s) · '+ANS_PHOTO.reduce(function(t,p){return t+p.kb;},0)+' KB':''; }
+  window.ansRm=function(i){ ANS_PHOTO.splice(i,1); drawPages(); };
+  ['aphoto','agal','apdf'].forEach(function(fid){ $('#'+fid).onchange=function(){ var fs=this.files; if(!fs.length) return; pagesFromFiles(fs).then(function(a){ ANS_PHOTO=ANS_PHOTO.concat(a).slice(0,8); drawPages(); }).catch(function(){ toast('Photo load nahi hui'); }); this.value=''; }; });
+  $('#acheck').onclick=function(){ var text=$('#atext').value.trim(); if(!text&&!ANS_PHOTO.length){ toast('Pehle answer likho ya photo lagao'); return; }
+    if(text && text.length<40 && !ANS_PHOTO.length){ toast('Thoda aur likho — kam se kam 2-3 lines'); return; }
     var btn=this; btn.disabled=true; btn.textContent='AI examiner check kar raha hai… (20-40 sec)';
-    call('submitSubjective',TOKEN,{sid:s.sid,answer:text,photo:ANS_PHOTO,timeSec:Math.round((now()-ANS_START)/1000)}).then(function(r){ store('mf_draft_'+s.sid,null); SUBJ_DONE=null; STATS=r.stats; if(HOME){HOME.stats=r.stats;store('mf_home',HOME);} showAiResult(s,r,text); })
+    call('submitSubjective',TOKEN,{sid:s.sid,answer:text,photos:ANS_PHOTO.map(function(p){return p.data;}),timeSec:Math.round((now()-ANS_START)/1000)}).then(function(r){ store('mf_draft_'+s.sid,null); SUBJ_DONE=null; STATS=r.stats; if(HOME){HOME.stats=r.stats;store('mf_home',HOME);} showAiResult(s,r,text); })
      .catch(function(){ btn.disabled=false; btn.textContent='AI se check karwao →'; }); };
 }
 function compressImage(file,maxW,q){ return new Promise(function(res,rej){ var img=new Image(); var url=URL.createObjectURL(file); img.onload=function(){ var sc=Math.min(1,maxW/Math.max(img.width,img.height)); var c=document.createElement('canvas'); c.width=Math.round(img.width*sc); c.height=Math.round(img.height*sc); var x=c.getContext('2d'); x.drawImage(img,0,0,c.width,c.height); URL.revokeObjectURL(url); res(c.toDataURL('image/jpeg',q)); }; img.onerror=rej; img.src=url; }); }
@@ -651,6 +676,125 @@ function viewWMockResult(){ var v=$('#view'); nav(null); document.body.classList
 }
 </script>
 <script>
+/* ================= ICAI asli papers: OMR (P3/P4) + poori answer sheet AI check (P1/P2) ================= */
+var ICAI_LIST=null, ICAI_RES=null, ICAI_TIMER=null, SHEET=[];
+function icaiLoad(){ if(ICAI_LIST) return Promise.resolve(ICAI_LIST); return call('icaiList',TOKEN).then(function(l){ ICAI_LIST=l; return l; }); }
+function icaiP(id){ return (ICAI_LIST||[]).filter(function(x){return x.id===id;})[0]; }
+function icaiOmrKey(id){ return 'mf_icai_'+id; }
+
+function viewIcai(){ var v=$('#view'); var p=num(ROUTE.p.paper)||1;
+  v.innerHTML='<h1 class="mb">ICAI asli papers</h1><p class="small muted mb">ICAI ke pichhle exam papers — bilkul wahi level. Paper ICAI ki website se khulta hai.</p>'+
+   '<div class="tabs">'+[1,2,3,4].map(function(x){ return '<button class="'+(x===p?'on':'')+'" onclick="go(\'icai\',{paper:'+x+'})">'+PSHORT[x]+'</button>'; }).join('')+'</div><div id="icaiBody"><div class="card center muted">Loading…</div></div>';
+  Promise.all([icaiLoad(), p<=2?call('myIcaiJobs',TOKEN).catch(function(){return [];}):Promise.resolve([])]).then(function(r){ var list=r[0].filter(function(x){return x.paper===p;}), jobs=r[1]; var b=$('#icaiBody'); if(!b) return;
+    var byPaper={}; jobs.forEach(function(j){ (byPaper[j.paperId]=byPaper[j.paperId]||[]).push(j); });
+    b.innerHTML=(p<=2?'<div class="callout mb">✍️ Paper kholo, 3 ghante me copy par likho (Q1 compulsory + koi 4). Phir saare pages ki photo ya PDF upload karo — AI ICAI ke Suggested Answers se milake har question ke marks dega.</div>':
+      '<div class="callout mb">📝 Paper kholo, answers app ke OMR me bharo. 100 Q · 2 ghante · galat par −0.25. Score ICAI ki answer key se.</div>')+
+      (list.length?list.map(function(x){ var js=byPaper[x.id]||[]; var last=js[0]; var saved=load(icaiOmrKey(x.id));
+        return '<div class="card row"><div class="grow"><h3>'+esc(x.title)+'</h3><div class="small muted">'+PAPER[x.paper]+' · '+(x.kind==='mcq'?'100 MCQ · 2 ghante':'100 marks · 3 ghante')+'</div>'+
+          (last?'<div class="small mt">'+(last.status==='done'?'<span class="chip green">'+last.result.total+'/100</span>':last.status==='pending'?'<span class="chip gold">Check ho raha hai…</span>':'<span class="chip red">Check fail</span>')+' <a href="#/" onclick="go(\'icaijob\',{id:\''+last.jobId+'\'});return false">dekho</a></div>':'')+
+          '</div><button class="primary" onclick="go(\''+(x.kind==='mcq'?'icaimcq':'icaisubj')+'\',{id:\''+x.id+'\'})">'+(saved&&!saved.done?'Resume':'Shuru karo')+'</button></div>'; }).join(''):'<div class="card center muted">Is paper ke ICAI papers abhi nahi hain.</div>');
+  }).catch(function(){ var b=$('#icaiBody'); if(b) b.innerHTML='<div class="card center"><p>Load nahi hua.</p><button class="primary" onclick="viewIcai()">Dobara try karo</button></div>'; });
+}
+
+/* ----- OMR for P3/P4 ----- */
+function viewIcaiMcq(){ var v=$('#view'); var id=ROUTE.p.id; nav(null); document.body.classList.add('noNav');
+  icaiLoad().then(function(){ var x=icaiP(id); if(!x) return go('icai');
+    var st=load(icaiOmrKey(id)); if(!st||st.done) st={ans:[],startedAt:0,done:false};
+    function save(){ store(icaiOmrKey(id),st); }
+    function body(){ var filled=st.ans.filter(Boolean).length;
+      return '<div class="row mb"><button class="ghost sm" onclick="go(\'icai\',{paper:'+x.paper+'})">‹ Back</button><div class="grow"><b class="small">'+esc(x.title)+' · '+PSHORT[x.paper]+'</b></div>'+(st.startedAt?'<span class="timer small" id="otimer"></span>':'')+'</div>'+
+        '<div class="card"><a class="primary big" style="display:block;text-align:center;text-decoration:none" href="'+esc(x.qpUrl)+'" target="_blank" rel="noopener">📄 Question paper kholo (ICAI)</a>'+
+        '<p class="tiny muted mt">PDF ke last page par ICAI ki answer key hai — submit karne se pehle mat dekhna. Paper ek tab me, OMR is app me.</p>'+
+        (st.startedAt?'':'<button class="primary big mt" id="ostart">⏱ 2 ghante ka timer shuru karo</button>')+'</div>'+
+        '<div class="row mb"><b>OMR</b><span class="grow"></span><span class="chip" id="ofill">'+filled+'/100 bhare</span></div>'+
+        '<div class="omr">'+Array.apply(null,{length:100}).map(function(_,i){ return '<div class="omr-row"><span class="n">'+(i+1)+'</span>'+['A','B','C','D'].map(function(L){ return '<button class="b'+(st.ans[i]===L?' on':'')+'" data-i="'+i+'" data-l="'+L+'">'+L+'</button>'; }).join('')+'</div>'; }).join('')+'</div>'+
+        '<button class="primary big mt" id="osub">Submit karo</button><p class="tiny muted mt">Galat par −0.25. Jo nahi aata use khaali chhodo. Bubble dobara dabao to hat jayega.</p>';
+    }
+    v.innerHTML=body();
+    v.querySelector('.omr').onclick=function(e){ var bt=e.target.closest('.b'); if(!bt) return; var i=num(bt.dataset.i), L=bt.dataset.l; st.ans[i]=st.ans[i]===L?'':L; if(!st.startedAt) st.startedAt=now(); save();
+      bt.parentNode.querySelectorAll('.b').forEach(function(b){ b.classList.toggle('on', b.dataset.l===st.ans[i]); }); $('#ofill').textContent=st.ans.filter(Boolean).length+'/100 bhare'; tick(); };
+    var sb=$('#ostart'); if(sb) sb.onclick=function(){ st.startedAt=now(); save(); viewIcaiMcq(); };
+    function tick(){ var t=$('#otimer'); if(!t||!st.startedAt) return; var left=x.durationMin*60-(now()-st.startedAt)/1000; t.textContent=left>0?mmss(left):'Time up'; t.classList.toggle('low', left<600); if(left<=0){ clearInterval(ICAI_TIMER); submit(true); } }
+    clearInterval(ICAI_TIMER); if(st.startedAt){ ICAI_TIMER=setInterval(function(){ if(ROUTE.name!=='icaimcq'){ clearInterval(ICAI_TIMER); return; } tick(); },1000); tick(); }
+    function submit(auto){ var n=st.ans.filter(Boolean).length; if(!n){ toast('Pehle kuch answers bharo'); return; }
+      if(!auto && !confirm(n+'/100 bhare hain. Submit karna hai?')) return;
+      var btn=$('#osub'); if(btn){ btn.disabled=true; btn.textContent='Check ho raha hai…'; }
+      var ans=[]; for(var i=0;i<100;i++) ans.push(st.ans[i]||'');
+      call('submitIcaiOmr',TOKEN,{paperId:id,answers:ans,startedAt:st.startedAt,durationSec:st.startedAt?Math.round((now()-st.startedAt)/1000):0}).then(function(r){ clearInterval(ICAI_TIMER); st.done=true; store(icaiOmrKey(id),null);
+        STATS=r.stats; if(HOME){HOME.stats=r.stats;store('mf_home',HOME);} ICAI_RES=r.icai; ICAI_RES.xpGained=r.xpGained; ICAI_RES.newBadges=r.newBadges; go('icaires'); })
+       .catch(function(){ if(btn){ btn.disabled=false; btn.textContent='Submit karo'; } }); }
+    $('#osub').onclick=function(){ submit(false); };
+  }).catch(function(){ go('icai'); });
+}
+function viewIcaiRes(){ var v=$('#view'); var R=ICAI_RES; if(!R) return go(ME.role==='Student'?'icai':'home'); nav(null); document.body.classList.add('noNav'); var s=R.score;
+  var col=s.pct>=55?'var(--green)':s.pct>=40?'var(--gold)':'var(--red)';
+  v.innerHTML='<div class="row mb"><button class="ghost sm" onclick="'+(ME.role==='Student'?'go(\'icai\',{paper:'+R.paper+'})':'location.hash=REVIEW&&REVIEW.back||\'#/\'')+'">‹ Back</button><h2 class="grow">'+esc(R.title)+' · '+PSHORT[R.paper]+'</h2></div>'+
+   '<div class="result-hero"><div class="score" style="color:'+col+'">'+s.score+'<small>/'+s.max+'</small></div><h2 class="mt">'+(s.pct>=55?'Exam-ready level! 🔥':s.pct>=40?'Pass line ke paas 💪':'Aur practice chahiye 📖')+'</h2>'+
+   '<div class="row mt" style="justify-content:center;gap:8px"><span class="chip green">✓ '+s.correct+' sahi</span><span class="chip red">✗ '+s.wrong+' galat</span><span class="chip">— '+s.blank+' khaali</span></div>'+(R.xpGained?'<div class="chip violet mt">+'+R.xpGained+' XP</div>':'')+'</div>'+
+   '<div class="card"><div class="row mb"><h3 class="grow">Har question</h3><a class="small" href="'+esc(R.ansUrl)+'" target="_blank" rel="noopener">ICAI solution PDF ›</a></div>'+
+   '<div class="omr res">'+s.rows.map(function(x){ var cls=x.ok?'ok':x.given?'bad':'skip'; return '<div class="omr-row '+cls+'"><span class="n">'+x.n+'</span><span class="g">'+(x.given||'–')+'</span><span class="k">'+(x.ok?'✓':'✓ '+esc(String(x.correct).replace('*','sabko marks')))+'</span></div>'; }).join('')+'</div>'+
+   '<p class="tiny muted mt">Galat questions ICAI ke paper me dobara karo, solution PDF me samjho.</p></div>'+
+   (ME.role==='Student'?'<button class="primary big" onclick="go(\'icai\',{paper:'+R.paper+'})">Aur ICAI papers</button>':'');
+  window.scrollTo(0,0);
+}
+
+/* ----- P1/P2: poori answer sheet upload + AI check ----- */
+function readAsDataURL(f){ return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){res(r.result);}; r.onerror=rej; r.readAsDataURL(f); }); }
+function pagesFromFiles(files){ return Promise.all([].slice.call(files).map(function(f){
+  if(f.type==='application/pdf'){ if(f.size>10*1024*1024){ toast('PDF 10 MB se chhoti ho'); return null; } return readAsDataURL(f).then(function(d){ return {kind:'pdf',name:f.name,data:d,kb:Math.round(f.size/1024)}; }); }
+  if(!/^image\//.test(f.type)) { toast(f.name+': sirf photo ya PDF'); return null; }
+  return compressImage(f,1600,0.72).then(function(d){ return {kind:'img',name:f.name,data:d,kb:Math.round(d.length*0.75/1024)}; }); })).then(function(a){ return a.filter(Boolean); }); }
+function pagesHtml(list,rmFn){ return list.length?'<div class="pages">'+list.map(function(pg,i){ return '<div class="pg">'+(pg.kind==='pdf'?'<div class="pdf">PDF<br><small>'+esc(pg.name).slice(0,18)+'</small></div>':'<img src="'+pg.data+'" alt="Page '+(i+1)+'">')+'<span>'+(i+1)+'</span><button class="x" onclick="'+rmFn+'('+i+')" aria-label="Hatao">×</button></div>'; }).join('')+'</div>':''; }
+function viewIcaiSubj(){ var v=$('#view'); var id=ROUTE.p.id; nav(null); document.body.classList.add('noNav');
+  icaiLoad().then(function(){ var x=icaiP(id); if(!x) return go('icai'); var tk='mf_icaisub_'+id; var t0=load(tk)||0;
+    v.innerHTML='<div class="row mb"><button class="ghost sm" onclick="go(\'icai\',{paper:'+x.paper+'})">‹ Back</button><div class="grow"><b class="small">'+esc(x.title)+' · '+PSHORT[x.paper]+'</b></div><span class="timer small" id="stimer"></span></div>'+
+     '<div class="card"><a class="primary big" style="display:block;text-align:center;text-decoration:none" href="'+esc(x.qpUrl)+'" target="_blank" rel="noopener">📄 Question paper kholo (ICAI)</a>'+
+     '<ol class="small mt" style="margin-left:18px"><li>Copy par likho: Q1 compulsory + Q2–Q6 me se koi 4. 3 ghante.</li><li>Har page par question number saaf likho.</li><li>Saare pages ki photo lo (roshni me, seedhi) ya ek PDF banao.</li></ol>'+
+     (t0?'':'<button class="ghost big mt" id="st0">⏱ 3 ghante ka timer shuru karo</button>')+'</div>'+
+     '<div class="card"><h3 class="mb">Answer sheet upload</h3><div class="row" style="gap:8px;flex-wrap:wrap">'+
+     '<label class="ghost sm upl">📷 Photo lo<input type="file" accept="image/*" capture="environment" class="sr" id="sCam"></label>'+
+     '<label class="ghost sm upl">🖼 Gallery se pages<input type="file" accept="image/*" multiple class="sr" id="sGal"></label>'+
+     '<label class="ghost sm upl">📑 PDF<input type="file" accept="application/pdf" class="sr" id="sPdf"></label></div>'+
+     '<div id="sPages" class="mt"></div><p class="tiny muted" id="sInfo">Pages us order me lagao jaise copy me hain. 25 pages tak.</p>'+
+     '<button class="primary big mt" id="sSub" disabled>Upload karke AI se check karwao →</button><div id="sProg" class="mt"></div></div>';
+    function draw(){ $('#sPages').innerHTML=pagesHtml(SHEET,'sheetRm'); $('#sSub').disabled=!SHEET.length; $('#sInfo').textContent=SHEET.length?SHEET.length+' page(s) · '+SHEET.reduce(function(s,p){return s+p.kb;},0)+' KB':'Pages us order me lagao jaise copy me hain. 25 pages tak.'; }
+    window.sheetRm=function(i){ SHEET.splice(i,1); draw(); };
+    ['sCam','sGal','sPdf'].forEach(function(fid){ $('#'+fid).onchange=function(){ var fs=this.files; if(!fs.length) return; pagesFromFiles(fs).then(function(a){ SHEET=SHEET.concat(a).slice(0,25); draw(); }); this.value=''; }; });
+    var b0=$('#st0'); if(b0) b0.onclick=function(){ store(tk,now()); viewIcaiSubj(); };
+    clearInterval(ICAI_TIMER); if(t0){ ICAI_TIMER=setInterval(function(){ var t=$('#stimer'); if(!t){ clearInterval(ICAI_TIMER); return; } var left=x.durationMin*60-(now()-t0)/1000; t.textContent=left>0?mmss(left):'Time up'; t.classList.toggle('low',left<900); },1000); }
+    draw();
+    $('#sSub').onclick=function(){ var btn=this; if(!SHEET.length) return; btn.disabled=true; var ids=[], i=0, pr=$('#sProg');
+      function next(){ if(i>=SHEET.length) return done();
+        pr.innerHTML='<div class="small">Page '+(i+1)+'/'+SHEET.length+' upload ho raha hai…</div><div class="bar"><i style="width:'+Math.round(i*100/SHEET.length)+'%"></i></div>';
+        call('uploadSheetPage',TOKEN,{paperId:id,page:i+1,data:SHEET[i].data}).then(function(f){ ids.push(f.id); i++; next(); }).catch(function(){ btn.disabled=false; pr.innerHTML='<div class="small" style="color:var(--red)">Page '+(i+1)+' upload nahi hua. Dobara dabao — jo ho gaye wo dobara nahi jayenge.</div>'; SHEET=SHEET.slice(i); }); }
+      function done(){ pr.innerHTML='<div class="small">AI examiner ko bhej rahe hain…</div>';
+        call('checkIcaiPaper',TOKEN,{paperId:id,fileIds:ids,durationSec:t0?Math.round((now()-t0)/1000):0}).then(function(r){ SHEET=[]; store(tk,null); clearInterval(ICAI_TIMER); go('icaijob',{id:r.jobId}); })
+          .catch(function(){ btn.disabled=false; pr.innerHTML='<div class="small" style="color:var(--red)">Check shuru nahi ho paya. Dobara dabao.</div>'; }); }
+      next(); };
+  }).catch(function(){ go('icai'); });
+}
+function viewIcaiJob(){ var v=$('#view'); var id=ROUTE.p.id; nav(null); document.body.classList.add('noNav');
+  v.innerHTML='<div class="card center"><div style="font-size:42px">🧑‍🏫</div><h2 class="mt">Answer sheet check ho rahi hai</h2><p class="small muted mt">ICAI examiner ki tarah har question check ho raha hai. Aam taur par 5–30 minute lagte hain. App band kar sakte ho — result yahin aur ICAI papers me dikhega.</p><div class="bar mt"><i class="indet"></i></div></div>';
+  function poll(){ if(ROUTE.name!=='icaijob'||ROUTE.p.id!==id) return; call('icaiCheckStatus',TOKEN,id).then(function(j){ if(ROUTE.name!=='icaijob') return;
+      if(j.status==='pending'){ setTimeout(poll,20000); return; }
+      if(j.status==='error'){ v.innerHTML='<div class="card center"><h2>Check nahi ho paya</h2><p class="small muted mt">'+esc(j.error)+'</p><button class="primary mt" onclick="go(\'icai\')">Wapas</button></div>'; return; }
+      drawSheetResult(j.result); }).catch(function(){ setTimeout(poll,30000); }); }
+  poll();
+}
+function drawSheetResult(R){ var v=$('#view'); var p=pct(R.total,100); var col=p>=55?'var(--green)':p>=40?'var(--gold)':'var(--red)';
+  v.innerHTML='<div class="row mb"><button class="ghost sm" onclick="'+(ME.role==='Student'?'go(\'icai\',{paper:'+R.paper+'})':'history.back()')+'">‹ Back</button><h2 class="grow">'+esc(R.title)+' · '+PSHORT[R.paper]+'</h2></div>'+
+   '<div class="result-hero"><div class="score" style="color:'+col+'">'+R.total+'<small>/100</small></div><h2 class="mt">'+(p>=55?'Exam-ready answer book! 🔥':p>=40?'Pass line ke paas 💪':'Aur practice chahiye 📖')+'</h2>'+(R.readability&&R.readability!=='good'?'<div class="chip gold mt">Kuch pages saaf nahi padhe gaye</div>':'')+'</div>'+
+   '<div class="card"><h3 class="mb">Har question</h3><div class="list">'+R.questions.map(function(q){ return '<div class="item" style="cursor:default;align-items:flex-start"><div class="grow"><b>Q'+esc(q.q)+'</b><div class="small muted">'+esc(q.comment)+'</div></div><span class="chip '+(!q.attempted?'':pct(q.marks,q.max)>=60?'green':pct(q.marks,q.max)>=40?'gold':'red')+'">'+(q.attempted?q.marks+'/'+q.max:'—')+'</span></div>'; }).join('')+'</div></div>'+
+   '<div class="card"><h3 class="mb">Examiner ki raay</h3><div class="ans">'+esc(R.summary)+'</div>'+(R.strengths.length?'<div class="mt"><b class="small" style="color:var(--green)">Sahi kiya</b><ul class="small" style="margin:4px 0 0 18px">'+R.strengths.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>':'')+(R.gaps.length?'<div class="mt"><b class="small" style="color:var(--red)">Kya sudharna hai</b><ul class="small" style="margin:4px 0 0 18px">'+R.gaps.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul></div>':'')+(R.tip?'<div class="callout mt">💡 '+esc(R.tip)+'</div>':'')+
+   '<p class="small mt"><a href="'+esc(R.ansUrl)+'" target="_blank" rel="noopener">ICAI Suggested Answers PDF ›</a></p></div>';
+  window.scrollTo(0,0);
+}
+
+/* ----- report a question ----- */
+function reportQ(qid,given){ modal('<h3 class="mb">⚑ Is question me galti?</h3><p class="small muted mb">Batao kya galat laga — answer key, question ya explanation. Umang sir check karenge.</p><textarea id="rqNote" placeholder="Jaise: mere hisaab se answer C hai kyunki…"></textarea><button class="primary big mt" id="rqSend">Report bhejo</button>');
+  $('#rqSend').onclick=function(){ var b=this; b.disabled=true; call('reportQuestion',TOKEN,{qid:qid,given:given||'',note:$('#rqNote').value}).then(function(){ closeModal(); toast('Report chala gaya — shukriya!'); }).catch(function(){ b.disabled=false; }); }; }
+</script>
+<script>
 /* ================= parent realtime view ================= */
 var PV=null, PV_TIMER=null;
 function viewParent(){ var v=$('#view'); clearInterval(PV_TIMER);
@@ -690,8 +834,8 @@ function viewDirector(){ var v=$('#view'); var tab=ROUTE.p.tab||'overview'; var 
     if(tab==='chapters'){ [1,2,3,4].forEach(function(p){ var cs=st.chapters.filter(function(c){return c.paper===p;}); var bk=d.bank.byChapter||{};
       html+='<div class="card"><h3 class="mb">'+PAPER[p]+'</h3><div class="tbl"><table><tr><th>Chapter</th><th class="n">Wt</th><th class="n">Bank</th><th class="n">Done</th><th class="n">Overall</th><th class="n">Recent</th><th>Status</th><th>Last</th></tr>'+cs.map(function(c){ var b=bk[c.code]||{mcq:0,subj:0}; return '<tr><td>'+esc(c.name)+'</td><td class="n">'+c.weight+'</td><td class="n">'+b.mcq+(b.subj?'+'+b.subj+'s':'')+'</td><td class="n">'+c.attempted+'</td><td class="n">'+(c.attempted?c.accuracy+'%':'—')+'</td><td class="n"><span class="hm '+(c.status==='weak'?'w':c.status==='ok'?'o':c.status==='strong'?'s':'u')+'">'+(c.attempted?c.recentAccuracy+'%':'—')+'</span></td><td class="status-'+c.status+'">'+c.status+'</td><td class="muted">'+(c.lastAt?fmtDate(c.lastAt):'—')+'</td></tr>'; }).join('')+'</table></div></div>'; }); }
     if(tab==='tests'){ html+='<div class="card"><h3 class="mb">Saare tests ('+d.attempts.length+')</h3>'+attemptsTable(d.attempts)+'</div>'; }
-    if(tab==='written'){ html+='<div class="card"><h3 class="mb">Likhit answers · AI checked ('+d.subj.length+')</h3><p class="small muted">AI marks dikh rahe hain. Aap apne marks + note de sakte ho — student ko wahi final dikhega.</p>'+(d.subj.length?d.subj.map(function(x){ var photo=/\[photo\] (\S+)/.exec(x.answer||''); var ansText=String(x.answer||'').replace(/\n?\[photo\] \S+/,''); return '<details class="mb"><summary><span class="chip '+(pct(num(x.marks),num(x.maxMarks))>=60?'green':pct(num(x.marks),num(x.maxMarks))>=40?'gold':'red')+'">AI '+x.marks+'/'+x.maxMarks+'</span> '+(x.directorMarks!==''&&x.directorMarks!=null?'<span class="chip violet">Aapke '+x.directorMarks+'</span> ':'')+PSHORT[num(x.paper)]+' · '+esc(chName(x.chapter)).slice(0,40)+(x.mockId?' <span class="chip blue">Mock '+esc(x.mockId).slice(-4)+'</span>':'')+' <span class="muted tiny">'+fmtDT(x.submittedAt)+'</span></summary>'+
-        '<div class="mt"><b class="small">Question</b><div class="ans small">'+esc(x.question)+'</div></div><div class="mt"><b class="small">Student ka answer</b><div class="ans small" style="background:var(--surface-2);padding:10px;border-radius:10px">'+esc(ansText||'(sirf photo)')+'</div>'+(photo?'<a class="small" href="'+esc(photo[1])+'" target="_blank" rel="noopener">📷 Copy ki photo kholo</a>':'')+'</div>'+
+    if(tab==='written'){ html+='<div class="card"><h3 class="mb">Likhit answers · AI checked ('+d.subj.length+')</h3><p class="small muted">AI marks dikh rahe hain. Aap apne marks + note de sakte ho — student ko wahi final dikhega.</p>'+(d.subj.length?d.subj.map(function(x){ var photos=(String(x.answer||'').match(/\[photo\] \S+/g)||[]).map(function(m){return m.slice(8);}); var ansText=String(x.answer||'').replace(/\n?\[photo\] \S+/g,''); return '<details class="mb"><summary><span class="chip '+(pct(num(x.marks),num(x.maxMarks))>=60?'green':pct(num(x.marks),num(x.maxMarks))>=40?'gold':'red')+'">AI '+x.marks+'/'+x.maxMarks+'</span> '+(x.directorMarks!==''&&x.directorMarks!=null?'<span class="chip violet">Aapke '+x.directorMarks+'</span> ':'')+PSHORT[num(x.paper)]+' · '+esc(chName(x.chapter)).slice(0,40)+(x.mockId?' <span class="chip blue">Mock '+esc(x.mockId).slice(-4)+'</span>':'')+' <span class="muted tiny">'+fmtDT(x.submittedAt)+'</span></summary>'+
+        '<div class="mt"><b class="small">Question</b><div class="ans small">'+esc(x.question)+'</div></div><div class="mt"><b class="small">Student ka answer</b><div class="ans small" style="background:var(--surface-2);padding:10px;border-radius:10px">'+esc(ansText||'(sirf photo)')+'</div>'+photos.map(function(u,i){ return '<a class="small" href="'+esc(u)+'" target="_blank" rel="noopener">📷 Page '+(i+1)+'</a> '; }).join('')+'</div>'+
         '<div class="mt"><b class="small">AI feedback</b><div class="ans small">'+esc(x.aiFeedback)+'</div>'+(x.strengths?'<div class="small" style="color:var(--green)">+ '+esc(x.strengths)+'</div>':'')+(x.gaps?'<div class="small" style="color:var(--red)">− '+esc(x.gaps)+'</div>':'')+'</div>'+
         '<details class="mt"><summary class="small">Model answer</summary><div class="ans small mt">'+esc(x.modelAnswer)+'</div></details>'+
         '<form class="row mt" onsubmit="return dirMark(event,\''+x.saId+'\')"><input type="number" step="0.5" min="0" max="'+x.maxMarks+'" placeholder="Marks" value="'+esc(x.directorMarks)+'" style="width:90px"><input type="text" placeholder="Note student ke liye" value="'+esc(x.directorNote)+'" class="grow"><button class="primary sm" type="submit">Save</button></form></details>'; }).join(''):'<p class="muted">Abhi koi likhit answer nahi.</p>')+'</div>'; }
