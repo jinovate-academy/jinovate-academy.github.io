@@ -346,11 +346,13 @@ function heroHtml(st){ var d=STATS?STATS.daysLeft:daysLeftLocal(); var lv=st?st.
    '<div class="flame"><b>'+(act?'🔥':'🫧')+' '+streak+'</b><span>'+(act?'streak on':'aaj baaki hai')+'</span></div>'+
    '<div class="xpbar"><span>Lv '+(lv.level||1)+' '+esc(lv.name)+'</span>'+bar(lv.progress)+'<span class="mono">'+lv.xp+(lv.next?' / '+lv.to:'')+' XP</span></div></section>'; }
 
+var PINNED=[{code:'ANUBHAV',until:Date.parse('2026-12-08T16:50:00+05:30'),sid:'S1-A08-V002',title:'Abhi karo: NPO likhit test',sub:'Accounts · Vidya Educational Society · 10 marks · poora answer, PDF ya photos (10 pages tak)'}];
+function pinnedHtml(){ return PINNED.filter(function(x){ return x.code===ME.code && Date.now()<x.until; }).map(function(x){ return '<div class="card" style="border:2px solid var(--red);cursor:pointer" onclick="go(\'answer\',{sid:\''+x.sid+'\'})"><div class="row"><div class="grow"><h3>📌 '+esc(x.title)+'</h3><div class="small muted">'+esc(x.sub)+'</div></div><button class="primary">Shuru karo</button></div></div>'; }).join(''); }
 function viewHome(){ var v=$('#view'); var st=STATS;
   var goalQ=CFG.dailyGoalQ||30, goalS=CFG.dailyGoalSubj||1; var t=st?st.todayStats:{questions:0,correct:0,accuracy:0,hours:0,subj:0,tests:0,xp:0};
   var weak=(st&&st.weak||[]).slice(0,3), untouched=(st&&st.untouched||[]).slice(0,2);
   var unseen=(HOME&&HOME.notes||[]).filter(function(x){ return !x.seenAt && x.to===ME.code; });
-  var html=heroHtml(st);
+  var html=pinnedHtml()+heroHtml(st);
   if(unseen.length) html+='<div class="callout row" onclick="go(\'notes\')" style="cursor:pointer"><span class="grow">💬 <b>'+unseen.length+' naya message</b> — '+esc(unseen[0].text.slice(0,70))+(unseen[0].text.length>70?'…':'')+'</span><span>›</span></div>';
   html+='<div class="card"><div class="row"><div class="grow"><h3>Aaj ka goal</h3><div class="small muted">'+t.questions+'/'+goalQ+' questions · '+t.subj+'/'+goalS+' likhit answer · '+t.hours+' ghante</div><div class="mt">'+bar(pct(t.questions,goalQ), t.questions>=goalQ?'g':'')+'</div></div>'+ring(pct(t.questions,goalQ),'', t.questions>=goalQ?'✓':pct(t.questions,goalQ)+'%')+'</div>'+
    (t.questions>=goalQ&&t.subj>=goalS?'<div class="chip green mt">🌟 Perfect day! Dono goals done</div>':t.questions>=goalQ?'<div class="chip gold mt">MCQ goal done — ab 1 likhit answer bhi</div>':'')+'</div>';
